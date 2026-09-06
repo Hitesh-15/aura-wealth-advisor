@@ -1,0 +1,23 @@
+# Environment and secrets
+.env
+.env.*
+*.env
+*.key
+*.pem
+secrets/
+
+# OS and IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node / Dependencies
+node_modules/
+dist/
+build/
+
+# Scratch & cache
+scratch/
+__pycache__/
+*.pyc
