@@ -738,16 +738,34 @@ function getLocalWealthSynthesis(query) {
         `<strong>Strategy:</strong> Prioritize emergency reserves (3-6 months), maximize tax-advantaged accounts ($7,500/yr Roth IRA), and automate remaining surplus into index funds.`;
 }
 
+function getCortexSearchUrl(query = "") {
+    const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" || window.location.protocol === "file:";
+    const baseUrl = isLocal ? "../Cortex-AI-search/index.html" : "https://cortex.ambulkar.com/";
+    return query ? `${baseUrl}?q=${encodeURIComponent(query)}` : baseUrl;
+}
+
 async function callGeminiAPI(userQuery, researchData) {
     const customApiKey = appState.settings.apiKey;
-    // Route to Ambulkar Cortex Neural Gateway (Free Neural fallback key if user key is empty)
-    const freeCortexKey = atob("REMOVED_COMPROMISED_KEY=");
-    const apiKey = customApiKey || freeCortexKey;
-    const isCortexGateway = !customApiKey;
+    
+    // If no custom API key is configured in settings, use instant local wealth synthesis
+    if (!customApiKey) {
+        const localSynthesis = getLocalWealthSynthesis(userQuery);
+        const deepResearchFooter = `
+            <br><br>
+            <div style="padding-top: 10px; border-top: 1px dashed var(--border-color, rgba(255,255,255,0.15)); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                <span style="font-size: 0.78rem; opacity: 0.8;"><i class="fa-solid fa-shield-halved text-emerald"></i> Local Intelligent Wealth Engine</span>
+                <a href="${getCortexSearchUrl(userQuery)}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; text-decoration: none; padding: 4px 10px; border-radius: 4px; color: #38bdf8;">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i> Deep Research in Cortex AI 🧠
+                </a>
+            </div>
+        `;
+        return localSynthesis + deepResearchFooter;
+    }
 
+    const apiKey = customApiKey;
     const modelSelect = appState.settings.modelName;
     const customModel = appState.settings.customModel;
-    const activeModel = isCortexGateway ? "gemini-3.6-flash" : (modelSelect === "custom" ? (customModel || "gemini-3.6-flash") : modelSelect);
+    const activeModel = modelSelect === "custom" ? (customModel || "gemini-1.5-flash") : modelSelect;
 
     const anonymizedPrompt = anonymizeQuery(userQuery);
 
@@ -778,19 +796,13 @@ Include key metrics, actionable steps, and risks. Do NOT include any personal us
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
             const errMsg = err.error?.message || 'API request failed';
-            
-function getCortexSearchUrl(query = "") {
-    const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" || window.location.protocol === "file:";
-    const baseUrl = isLocal ? "../Cortex-AI-search/index.html" : "https://cortex.ambulkar.com/";
-    return query ? `${baseUrl}?q=${encodeURIComponent(query)}` : baseUrl;
-}
 
-            // Handle free tier rate limits (429 / quota exceeded) gracefully with instant local synthesis
+            // Handle rate limits (429 / quota exceeded) gracefully with instant local synthesis
             if (res.status === 429 || errMsg.includes('Quota exceeded') || errMsg.includes('quota')) {
                 const localSynthesis = getLocalWealthSynthesis(userQuery);
                 const quotaNotice = `
                     <div class="privacy-badge-banner" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px;">
-                        <i class="fa-solid fa-gauge-high"></i> <strong>Shared Free Cortex Gateway Quota Busy:</strong> The shared free tier reached its per-minute rate limit. Displaying instant local wealth advisor synthesis below:
+                        <i class="fa-solid fa-gauge-high"></i> <strong>Quota Notice:</strong> Gemini API quota limit reached. Displaying instant local wealth advisor synthesis below:
                     </div><br>
                 `;
                 const deepResearchFooter = `
@@ -805,7 +817,7 @@ function getCortexSearchUrl(query = "") {
                 return quotaNotice + localSynthesis + deepResearchFooter;
             }
 
-            return `<span class="text-red"><i class="fa-solid fa-triangle-exclamation"></i> <strong>Cortex AI Gateway Notice:</strong> ${errMsg}</span>`;
+            return `<span class="text-red"><i class="fa-solid fa-triangle-exclamation"></i> <strong>Gemini API Notice:</strong> ${errMsg}</span>`;
         }
 
         const data = await res.json();
