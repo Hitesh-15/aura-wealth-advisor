@@ -1,3 +1,5 @@
+Sunset on Dec 2026. wealth.ambulkar.com now redirects to the Cortex showcase: https://ai.ambulkar.com/showcase/site/
+
 # 📈 Aura Wealth
 
 > **Interactive Financial Simulator & Scenario Sandbox**  
